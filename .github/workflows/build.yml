@@ -1,0 +1,100 @@
+# Build app MaxSocial (macOS chip Apple + Intel, Windows) từ mã nguồn ở kho RIÊNG TƯ Max-Social-Private.
+# Mã nguồn chỉ được lấy về máy build tạm của GitHub (khoá chỉ-đọc), không lưu vào kho công khai này.
+# Kết quả: đăng lên mục Releases của kho này (link tải cố định ở README).
+# Chạy: tab Actions → "Build MaxSocial" → Run workflow.
+name: Build MaxSocial
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            target: mac
+            arch: arm64
+          - os: macos-15-intel
+            target: mac
+            arch: x64
+          - os: windows-latest
+            target: win
+            arch: x64
+    runs-on: ${{ matrix.os }}
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+    steps:
+      - name: Lấy mã nguồn (kho riêng tư, khoá chỉ-đọc)
+        uses: actions/checkout@v4
+        with:
+          repository: alltoolsmax/Max-Social-Private
+          ssh-key: ${{ secrets.PRIVATE_REPO_KEY }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Cài thư viện
+        run: npm ci --no-audit --no-fund --loglevel=error
+      - name: Tạo Prisma client
+        run: npx prisma generate --schema apps/server/prisma/schema.prisma
+      - name: Phiên bản
+        id: ver
+        shell: bash
+        run: echo "version=$(node -p "require('./apps/desktop/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Khoá bản quyền app desktop (secret, không in ra nhật ký)
+        shell: bash
+        env:
+          DESKTOP_LICENSE_JSON: ${{ secrets.DESKTOP_LICENSE_JSON }}
+        run: |
+          if [ -n "$DESKTOP_LICENSE_JSON" ]; then printf '%s' "$DESKTOP_LICENSE_JSON" > apps/desktop/license.json; else echo "::warning::Thiếu secret DESKTOP_LICENSE_JSON"; fi
+      - name: Build macOS (.dmg)
+        if: matrix.target == 'mac'
+        working-directory: apps/desktop
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npm run dist:mac -- --${{ matrix.arch }}
+      - name: Build Windows (.exe)
+        if: matrix.target == 'win'
+        working-directory: apps/desktop
+        run: npm run build:agent && npm --prefix ../web run build && npm run build:server && npx electron-builder --win --publish never
+      - name: Xoá khoá khỏi máy build
+        if: always()
+        shell: bash
+        run: rm -f apps/desktop/license.json apps/desktop/server-dist/config.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-${{ matrix.target }}-${{ matrix.arch }}
+          path: |
+            apps/desktop/release/*.dmg
+            apps/desktop/release/*.exe
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    needs: build
+    # đăng cả khi 1 bản lỗi (vd: Windows lỗi thì vẫn đăng bản Mac)
+    if: always() && needs.build.outputs.version != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Đăng lên Releases (tên cố định để link tải không đổi)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VER: ${{ needs.build.outputs.version }}
+        run: |
+          set -e
+          ls -la out
+          cd out
+          for f in *-mac-arm64.dmg; do [ -f "$f" ] && cp "$f" MaxSocial-mac-AppleChip.dmg; done
+          for f in *-mac-x64.dmg; do [ -f "$f" ] && cp "$f" MaxSocial-mac-Intel.dmg; done
+          for f in MaxSocial-Setup-*.exe; do [ -f "$f" ] && cp "$f" MaxSocial-Setup-Windows.exe; done
+          TAG="v${VER}"
+          gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create "$TAG" -R "$GITHUB_REPOSITORY" --title "MaxSocial ${VER}" --notes "MaxSocial ${VER}. Xem hướng dẫn cài ở README."
+          gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber MaxSocial-*
