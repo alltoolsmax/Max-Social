@@ -57,6 +57,38 @@ jobs:
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
         run: npm run dist:mac -- --${{ matrix.arch }}
+      - name: Thử mở app trên Mac (ghi lại lỗi nếu có)
+        if: matrix.target == 'mac'
+        continue-on-error: true
+        shell: bash
+        run: |
+          sw_vers
+          APP=$(ls -d apps/desktop/release/mac*/MaxSocial.app | head -1)
+          echo "App: $APP"
+          codesign -dv "$APP" 2>&1 | head -5 || true
+          plutil -p "$APP/Contents/Info.plist" | grep -E "LSMinimumSystemVersion|CFBundleExecutable" || true
+          ls "$APP/Contents/Resources/server/deps/.prisma/client/" | grep -i engine || echo "!! thiếu bộ truy vấn Prisma"
+          ls "$APP/Contents/Resources/server/deps/@prisma/engines/" | grep -i schema || echo "!! thiếu schema-engine"
+          ELECTRON_ENABLE_LOGGING=1 "$APP/Contents/MacOS/MaxSocial" > app.log 2>&1 &
+          PID=$!
+          sleep 45
+          if kill -0 $PID 2>/dev/null; then echo "=== APP VẪN ĐANG CHẠY SAU 45 GIÂY (tốt) ==="; else echo "=== APP ĐÃ THOÁT ==="; fi
+          echo "--- nhật ký app ---"; tail -60 app.log
+          kill $PID 2>/dev/null || true
+          sleep 3
+          # lần 2: chế độ "máy tính của Shop làm máy chủ" (chạy máy chủ trong app)
+          D="$HOME/Library/Application Support/@maxsocial/desktop"
+          mkdir -p "$D"; echo '{"mode":"local"}' > "$D/mode.json"
+          ELECTRON_ENABLE_LOGGING=1 "$APP/Contents/MacOS/MaxSocial" > app2.log 2>&1 &
+          PID=$!
+          sleep 75
+          if kill -0 $PID 2>/dev/null; then echo "=== (máy chủ) APP VẪN CHẠY ==="; else echo "=== (máy chủ) APP ĐÃ THOÁT ==="; fi
+          curl -s -m 5 http://127.0.0.1:47800/api/health && echo " <- máy chủ trong app trả lời" || echo "!! máy chủ trong app không trả lời ở cổng 47800"
+          echo "--- nhật ký app (lần 2) ---"; tail -60 app2.log
+          echo "--- thư mục dữ liệu ---"; ls -la "$D" 2>&1 | head -20
+          echo "--- nhật ký máy chủ ---"; tail -60 "$D/server-data/logs/server.log" 2>/dev/null || echo "(chưa có)"
+          ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i maxsocial && tail -80 ~/Library/Logs/DiagnosticReports/*MaxSocial* || true
+          kill $PID 2>/dev/null || true
       - name: Build Windows (.exe)
         if: matrix.target == 'win'
         working-directory: apps/desktop
