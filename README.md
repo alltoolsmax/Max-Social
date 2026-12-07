@@ -14,7 +14,16 @@ Hộp thư chung cho Shop: gom chat Zalo, Telegram… cho cả team trên máy t
 
 Không biết Mac của mình chip gì? Bấm  (góc trái trên) → **Giới thiệu về máy Mac**: dòng "Chip Apple M…" là chip Apple, dòng "Bộ xử lý Intel…" là chip Intel.
 
-### Mở lần đầu trên Mac
+### Cài trên Mac bằng 1 lệnh (khuyên dùng: không bị macOS chặn)
+Mở **Terminal** (bấm ⌘ + Space, gõ `Terminal`, Enter), dán lệnh sau rồi Enter:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/alltoolsmax/Max-Social/main/install-mac.sh | bash
+```
+
+Lệnh tự chọn đúng bản chip Apple / Intel, cài vào Applications và mở app. Chạy lại lệnh này bất cứ lúc nào để cập nhật bản mới.
+
+### Mở lần đầu trên Mac (nếu tải file .dmg bằng trình duyệt)
 App chưa được Apple ký nên lần đầu macOS sẽ chặn:
 1. Mở file `.dmg`, kéo **MaxSocial** vào thư mục **Applications**.
 2. Vào **Applications**, **bấm chuột phải** (hoặc Control + bấm) vào MaxSocial → **Mở** → **Mở**.
