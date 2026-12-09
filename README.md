@@ -9,7 +9,7 @@ Hộp thư chung cho Shop: gom chat Zalo, Telegram… cho cả team trên máy t
 | **Mac chip Apple** (M1, M2, M3, M4…) | [MaxSocial-mac-AppleChip.dmg](https://github.com/alltoolsmax/Max-Social/releases/latest/download/MaxSocial-mac-AppleChip.dmg) |
 | **Mac chip Intel** | [MaxSocial-mac-Intel.dmg](https://github.com/alltoolsmax/Max-Social/releases/latest/download/MaxSocial-mac-Intel.dmg) |
 | **Windows 10/11** | [MaxSocial-Setup-Windows.exe](https://github.com/alltoolsmax/Max-Social/releases/latest/download/MaxSocial-Setup-Windows.exe) |
-| **Android** | [MaxSocial.apk](https://maxsocial.mrhuynh.net/download/MaxSocial-1.2.0.apk) |
+| **Android** | [MaxSocial.apk](https://maxsocial.mrhuynh.net/download/MaxSocial.apk) |
 | **iPhone / trình duyệt** | Mở [maxsocial.mrhuynh.net](https://maxsocial.mrhuynh.net) bằng Safari → Chia sẻ → Thêm vào MH chính |
 
 Không biết Mac của mình chip gì? Bấm  (góc trái trên) → **Giới thiệu về máy Mac**: dòng "Chip Apple M…" là chip Apple, dòng "Bộ xử lý Intel…" là chip Intel.
