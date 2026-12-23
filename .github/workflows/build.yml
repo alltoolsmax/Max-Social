@@ -127,6 +127,7 @@ jobs:
           for f in *-mac-arm64.dmg; do [ -f "$f" ] && cp "$f" MaxSocial-mac-AppleChip.dmg; done
           for f in *-mac-x64.dmg; do [ -f "$f" ] && cp "$f" MaxSocial-mac-Intel.dmg; done
           for f in MaxSocial-Setup-*.exe; do [ -f "$f" ] && cp "$f" MaxSocial-Setup-Windows.exe; done
+          if [ -f MaxSocial-Setup-Windows.exe ]; then zip -1 -q MaxSocial-Setup-Windows.zip MaxSocial-Setup-Windows.exe; fi
           TAG="v${VER}"
           gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create "$TAG" -R "$GITHUB_REPOSITORY" --title "MaxSocial ${VER}" --notes "MaxSocial ${VER}. Xem hướng dẫn cài ở README."
           gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber MaxSocial-*
